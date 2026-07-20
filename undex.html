@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ếch Con Vượt Chướng Ngại Vật</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4ade80; /* Green for frog/success */
+            --danger: #ef4444;  /* Red for error */
+            --warning: #f59e0b; /* Yellow for stars/highlights */
+            --sky: #8fd3f4;
+            --grass: #84cc16;
+            --font-main: 'Nunito', sans-serif;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: #f0f9ff;
+            user-select: none;
+            overflow-x: hidden;
+        }
+
+        /* Custom Animations */
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes drift {
+            from { transform: translateX(110vw); }
+            to { transform: translateX(-20vw); }
+        }
+
+        @keyframes rustle {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(2deg); }
+            75% { transform: rotate(-2deg); }
+        }
+
+        @keyframes ripple {
+            0%, 100% { transform: scaleX(1); opacity: 0.7; }
+            50% { transform: scaleX(1.05); opacity: 1; }
+        }
+
+        @keyframes fly {
+            0% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(50px, -20px) scale(1.1); }
+            50% { transform: translate(100px, 10px) scale(1); }
+            75% { transform: translate(150px, -15px) scale(0.9); }
+            100% { transform: translate(200px, 0) scale(1); }
+        }
+
+        @keyframes jump-arc {
+            0% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-80px) scale(1.1); }
+            100% { transform: translateY(0) scale(1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px) rotate(-5deg); }
+            75% { transform: translateX(5px) rotate(5deg); }
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0.8); opacity: 0; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        @keyframes firework-burst {
+            0% { transform: scale(0); opacity: 1; }
+            50% { transform: scale(1.5); opacity: 1; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+
+        .animate-float { animation: float 3s ease-in-out infinite; }
+        .animate-rustle { animation: rustle 4s ease-in-out infinite; transform-origin: bottom center; }
+        .animate-ripple { animation: ripple 3s ease-in-out infinite; }
+        
+        .cloud {
+            position: absolute;
+            opacity: 0.8;
+            animation: drift linear infinite;
+        }
+
+        .butterfly {
+            position: absolute;
+            animation: fly 10s linear infinite;
+            z-index: 10;
+        }
+
+        .game-board {
+            position: relative;
+            height: 250px; /* Fixed height for consistent layout */
+            background: linear-gradient(to bottom, #a0d8ef 0%, #c4e8f9 50%, #84cc16 50%, #4d7c0f 100%);
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.1);
+        }
+
+        /* Frog Path and Wrapper */
+        .frog-wrapper {
+            position: absolute;
+            bottom: 20%;
+            left: 5%; /* Start position */
+            width: 60px;
+            height: 60px;
+            transition: left 0.8s ease-in-out;
+            z-index: 20;
+        }
+
+        .frog-character {
+            width: 100%;
+            height: 100%;
+            transform-origin: bottom center;
+        }
+
+        .jumping .frog-character {
+            animation: jump-arc 0.8s ease-in-out forwards;
+        }
+
+        .shaking .frog-character {
+            animation: shake 0.4s ease-in-out forwards;
+        }
+
+        /* Obstacles Positioning */
+        .obstacle { position: absolute; bottom: 20%; z-index: 15; }
+        .obs-1 { left: 20%; }
+        .obs-2 { left: 38%; }
+        .obs-3 { left: 56%; }
+        .obs-4 { left: 74%; }
+        .obs-5 { left: 92%; }
+
+        /* Scenery elements */
+        .scenery { position: absolute; z-index: 10; }
+        .tree-1 { left: 10%; bottom: 40%; width: 80px; }
+        .tree-2 { left: 40%; bottom: 45%; width: 60px; }
+        .tree-3 { left: 80%; bottom: 40%; width: 90px; }
+        
+        /* Pond */
+        .pond {
+            position: absolute;
+            bottom: 15%;
+            right: 2%;
+            width: 120px;
+            height: 60px;
+            background-color: #3b82f6;
+            border-radius: 50%;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.2);
+            z-index: 14;
+        }
+
+        /* Option Buttons */
+        .option-btn {
+            transition: all 0.2s ease;
+            border: 3px solid #e5e7eb;
+        }
+        .option-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border-color: #93c5fd;
+        }
+        .option-btn.selected {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+        }
+        .option-btn.correct {
+            border-color: var(--primary);
+            background-color: #dcfce7;
+            color: #166534;
+        }
+        .option-btn.wrong {
+            border-color: var(--danger);
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        .firework {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            animation: firework-burst 1s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 p-2 md:p-6 lg:p-8 flex items-center justify-center">
+
+    <div class="max-w-4xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col border-4 border-emerald-100 relative">
+        
+        <!-- Header -->
+        <header class="bg-gradient-to-r from-emerald-400 to-green-500 p-4 text-white flex justify-between items-center relative z-30">
+            <h1 class="text-xl md:text-2xl font-extrabold uppercase tracking-wider drop-shadow-md flex items-center gap-2">
+                <svg width="32" height="32" viewBox="0 0 100 100" fill="none">
+                    <circle cx="50" cy="55" r="40" fill="#a3e635"/>
+                    <circle cx="30" cy="30" r="18" fill="#a3e635"/>
+                    <circle cx="70" cy="30" r="18" fill="#a3e635"/>
+                    <circle cx="30" cy="30" r="6" fill="#fff"/><circle cx="30" cy="30" r="3" fill="#000"/>
+                    <circle cx="70" cy="30" r="6" fill="#fff"/><circle cx="70" cy="30" r="3" fill="#000"/>
+                    <path d="M 35 65 Q 50 80 65 65" stroke="#15803d" stroke-width="4" stroke-linecap="round" fill="none"/>
+                </svg>
+                Ếch Con Vượt Chướng Ngại Vật
+            </h1>
+            <div class="flex items-center gap-4">
+                <div class="bg-white/20 px-3 py-1 rounded-full font-bold shadow-inner">
+                    Điểm: <span id="score-display" class="text-yellow-300">0</span>
+                </div>
+                <button id="btn-sound" class="p-2 bg-white/20 rounded-full hover:bg-white/30 transition" aria-label="Bật/Tắt âm thanh">
+                    <!-- Icon Speaker -->
+                    <svg id="icon-sound-on" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+                    <svg id="icon-sound-off" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" class="hidden"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+                </button>
+                <button id="btn-restart-top" class="p-2 bg-white/20 rounded-full hover:bg-white/30 transition" aria-label="Chơi lại">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Progress Bar -->
+        <div class="bg-gray-200 h-3 w-full relative">
+            <div id="progress-bar" class="h-full bg-yellow-400 w-0 transition-all duration-500 ease-out"></div>
+        </div>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 flex flex-col p-4 md:p-6 gap-6">
+            
+            <div class="game-board" id="game-board">
+                <!-- Clouds -->
+                <svg class="cloud" style="top: 10%; width: 80px; animation-duration: 20s; animation-delay: 0s;" viewBox="0 0 100 50"><path d="M 20 30 Q 20 15 35 15 Q 45 5 60 15 Q 80 15 80 30 Z" fill="#ffffff"/></svg>
+                <svg class="cloud" style="top: 25%; width: 60px; animation-duration: 15s; animation-delay: -5s;" viewBox="0 0 100 50"><path d="M 20 30 Q 20 15 35 15 Q 45 5 60 15 Q 80 15 80 30 Z" fill="#ffffff" opacity="0.9"/></svg>
+                <svg class="cloud" style="top: 5%; width: 100px; animation-duration: 25s; animation-delay: -12s;" viewBox="0 0 100 50"><path d="M 20 30 Q 20 15 35 15 Q 45 5 60 15 Q 80 15 80 30 Z" fill="#ffffff" opacity="0.7"/></svg>
+
+                <!-- Scenery (Trees, bushes) -->
+                <svg class="scenery tree-1 animate-rustle" viewBox="0 0 100 120">
+                    <rect x="45" y="60" width="10" height="60" fill="#78350f"/>
+                    <circle cx="50" cy="40" r="40" fill="#166534"/>
+                    <circle cx="30" cy="50" r="25" fill="#15803d"/>
+                    <circle cx="70" cy="50" r="25" fill="#15803d"/>
+                </svg>
+                <svg class="scenery tree-2 animate-rustle" viewBox="0 0 100 120" style="animation-delay: 1s;">
+                    <rect x="45" y="70" width="10" height="50" fill="#78350f"/>
+                    <polygon points="50,10 10,80 90,80" fill="#14532d"/>
+                    <polygon points="50,0 20,60 80,60" fill="#166534"/>
+                </svg>
+                <svg class="scenery tree-3 animate-rustle" viewBox="0 0 100 120" style="animation-delay: 2s;">
+                    <rect x="45" y="50" width="10" height="70" fill="#78350f"/>
+                    <circle cx="50" cy="35" r="35" fill="#22c55e"/>
+                </svg>
+
+                <!-- Butterflies -->
+                <svg class="butterfly" style="top: 40%; left: 10%; width: 20px;" viewBox="0 0 100 100"><path d="M50 50 Q20 20 10 50 Q20 80 50 50 Q80 20 90 50 Q80 80 50 50 Z" fill="#fbbf24"/></svg>
+                <svg class="butterfly" style="top: 30%; left: 60%; width: 15px; animation-delay: -4s;" viewBox="0 0 100 100"><path d="M50 50 Q20 20 10 50 Q20 80 50 50 Q80 20 90 50 Q80 80 50 50 Z" fill="#f472b6"/></svg>
+
+                <!-- The Lotus Pond (Destination) -->
+                <div class="pond animate-ripple">
+                    <!-- Lotus leaf -->
+                    <svg style="position:absolute; bottom: 5px; right: 20px; width: 60px;" viewBox="0 0 100 50">
+                        <path d="M 50 25 C 90 0, 100 40, 50 45 C 0 40, 10 0, 50 25 Z" fill="#22c55e" stroke="#166534" stroke-width="2"/>
+                    </svg>
+                    <!-- Lotus flower -->
+                    <svg style="position:absolute; bottom: 15px; right: 35px; width: 30px;" viewBox="0 0 100 100">
+                        <path d="M 50 90 C 30 50, 10 30, 50 10 C 90 30, 70 50, 50 90" fill="#f472b6"/>
+                        <path d="M 50 90 C 10 70, 0 50, 40 20 C 50 50, 40 70, 50 90" fill="#f9a8d4"/>
+                        <path d="M 50 90 C 90 70, 100 50, 60 20 C 50 50, 60 70, 50 90" fill="#f9a8d4"/>
+                        <circle cx="50" cy="50" r="10" fill="#fbbf24"/>
+                    </svg>
+                </div>
+
+                <!-- Obstacles (1 to 5) -->
+                <!-- 1. Rock -->
+                <svg class="obstacle obs-1" width="50" height="40" viewBox="0 0 100 80">
+                    <path d="M 10 70 Q 30 10 60 20 Q 90 30 90 70 Z" fill="#71717a"/>
+                    <path d="M 20 65 Q 40 20 55 30" stroke="#52525b" stroke-width="3" fill="none"/>
+                </svg>
+                <!-- 2. Log -->
+                <svg class="obstacle obs-2" width="60" height="30" viewBox="0 0 100 50">
+                    <rect x="10" y="20" width="80" height="25" rx="5" fill="#78350f"/>
+                    <ellipse cx="15" cy="32.5" rx="5" ry="12.5" fill="#d97706"/>
+                    <line x1="30" y1="25" x2="70" y2="25" stroke="#451a03" stroke-width="2"/>
+                    <line x1="20" y1="35" x2="80" y2="35" stroke="#451a03" stroke-width="2"/>
+                </svg>
+                <!-- 3. Mud -->
+                <svg class="obstacle obs-3" width="70" height="20" viewBox="0 0 100 40">
+                    <ellipse cx="50" cy="20" rx="45" ry="15" fill="#522c0f"/>
+                    <ellipse cx="30" cy="25" rx="20" ry="8" fill="#451a03"/>
+                    <ellipse cx="70" cy="15" rx="15" ry="6" fill="#451a03"/>
+                </svg>
+                <!-- 4. Stream -->
+                <svg class="obstacle obs-4 animate-ripple" width="60" height="25" viewBox="0 0 100 40">
+                    <ellipse cx="50" cy="20" rx="48" ry="18" fill="#38bdf8"/>
+                    <path d="M 20 20 Q 35 10 50 20 T 80 20" stroke="#bae6fd" stroke-width="2" fill="none"/>
+                </svg>
+                <!-- 5. Thorn Bush -->
+                <svg class="obstacle obs-5" width="45" height="45" viewBox="0 0 100 100">
+                    <circle cx="50" cy="60" r="35" fill="#064e3b"/>
+                    <circle cx="30" cy="40" r="20" fill="#065f46"/>
+                    <circle cx="70" cy="40" r="20" fill="#065f46"/>
+                    <!-- Thorns -->
+                    <polygon points="20,60 10,50 25,55" fill="#4ade80"/>
+                    <polygon points="80,60 90,50 75,55" fill="#4ade80"/>
+                    <polygon points="50,25 45,10 55,20" fill="#4ade80"/>
+                    <polygon points="30,30 20,15 35,25" fill="#4ade80"/>
+                    <polygon points="70,30 80,15 65,25" fill="#4ade80"/>
+                </svg>
+
+                <!-- The Frog -->
+                <div class="frog-wrapper" id="frog">
+                    <div class="frog-character animate-float">
+                        <svg viewBox="0 0 100 100" width="100%" height="100%">
+                            <!-- Back legs -->
+                            <path d="M 25 70 Q 10 60 15 85 Q 25 85 30 75" fill="#22c55e"/>
+                            <path d="M 75 70 Q 90 60 85 85 Q 75 85 70 75" fill="#22c55e"/>
+                            <!-- Body -->
+                            <ellipse cx="50" cy="65" rx="35" ry="25" fill="#4ade80"/>
+                            <!-- Front legs -->
+                            <path d="M 40 85 L 35 95 L 45 95 Z" fill="#22c55e"/>
+                            <path d="M 60 85 L 55 95 L 65 95 Z" fill="#22c55e"/>
+                            <!-- Head -->
+                            <circle cx="50" cy="45" r="28" fill="#4ade80"/>
+                            <!-- Eyes -->
+                            <circle cx="35" cy="30" r="12" fill="#4ade80"/>
+                            <circle cx="65" cy="30" r="12" fill="#4ade80"/>
+                            <circle cx="35" cy="30" r="8" fill="#ffffff"/>
+                            <circle cx="65" cy="30" r="8" fill="#ffffff"/>
+                            <circle cx="35" cy="30" r="4" fill="#000000"/>
+                            <circle cx="65" cy="30" r="4" fill="#000000"/>
+                            <!-- Cheeks -->
+                            <ellipse cx="30" cy="48" rx="5" ry="3" fill="#fca5a5" opacity="0.6"/>
+                            <ellipse cx="70" cy="48" rx="5" ry="3" fill="#fca5a5" opacity="0.6"/>
+                            <!-- Mouth -->
+                            <path d="M 40 55 Q 50 65 60 55" stroke="#064e3b" stroke-width="3" stroke-linecap="round" fill="none"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Question Panel -->
+            <div id="question-panel" class="bg-white border-2 border-slate-200 rounded-2xl p-4 md:p-6 shadow-sm flex flex-col items-center">
+                
+                <div class="flex items-center justify-between w-full mb-4">
+                    <span id="question-number" class="bg-indigo-100 text-indigo-700 px-4 py-1 rounded-full font-bold text-sm md:text-base border border-indigo-200">
+                        Câu hỏi 1
+                    </span>
+                    <div id="feedback-message" class="hidden font-bold text-sm md:text-base px-4 py-1 rounded-full transition-all">
+                        <!-- Feedback text goes here -->
+                    </div>
+                </div>
+
+                <!-- Illustration Area -->
+                <div id="question-image" class="w-48 h-48 md:w-56 md:h-56 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-center mb-6 overflow-hidden">
+                    <!-- SVG will be injected here -->
+                </div>
+
+                <!-- Question Text -->
+                <h2 id="question-text" class="text-xl md:text-2xl font-bold text-center mb-6 text-slate-800">
+                    Nội dung câu hỏi?
+                </h2>
+
+                <!-- Options Grid -->
+                <div id="options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full max-w-2xl mb-6">
+                    <!-- Buttons injected via JS -->
+                </div>
+
+                <!-- Confirm Button -->
+                <button id="btn-confirm" disabled class="bg-slate-300 text-slate-500 font-bold py-3 px-8 rounded-xl text-lg transition-all transform disabled:cursor-not-allowed hidden">
+                    Xác nhận đáp án
+                </button>
+            </div>
+
+            <!-- Win Screen (Hidden by default) -->
+            <div id="win-screen" class="hidden absolute inset-0 bg-white/95 backdrop-blur-sm z-50 flex-col items-center justify-center p-6 text-center">
+                <div id="fireworks-container" class="absolute inset-0 overflow-hidden pointer-events-none"></div>
+                
+                <div class="animate-[pop_0.5s_ease-out]">
+                    <svg width="150" height="150" viewBox="0 0 100 100" class="mx-auto mb-4">
+                        <circle cx="50" cy="50" r="45" fill="#fef08a"/>
+                        <path d="M 50 10 L 60 40 L 90 50 L 60 60 L 50 90 L 40 60 L 10 50 L 40 40 Z" fill="#fbbf24"/>
+                        <!-- Small frog face in star -->
+                        <circle cx="50" cy="50" r="15" fill="#4ade80"/>
+                        <circle cx="43" cy="45" r="3" fill="#000"/><circle cx="57" cy="45" r="3" fill="#000"/>
+                        <path d="M 45 55 Q 50 60 55 55" stroke="#000" stroke-width="2" fill="none"/>
+                    </svg>
+                </div>
+                
+                <h2 class="text-4xl md:text-5xl font-black text-green-600 mb-2 drop-shadow-sm">CHÚC MỪNG!</h2>
+                <p class="text-lg md:text-xl text-slate-600 mb-6 max-w-md font-medium">
+                    Em đã giúp ếch con vượt qua tất cả chướng ngại vật và về đích an toàn.
+                </p>
+                <div class="text-2xl font-bold text-indigo-600 bg-indigo-50 px-6 py-2 rounded-full mb-8 border border-indigo-200">
+                    Tổng điểm: <span id="final-score">100</span>/100
+                </div>
+                
+                <div class="flex gap-4">
+                    <button id="btn-review" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 px-6 rounded-xl transition-all shadow-sm">
+                        Xem lại câu hỏi
+                    </button>
+                    <button id="btn-restart" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-8 rounded-xl transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-1">
+                        Chơi lại từ đầu
+                    </button>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        // --- 1. GAME DATA ---
+        // SVGs for questions to keep file self-contained
+        const svgCat = `
+            <svg viewBox="0 0 100 100" width="100%" height="100%">
+                <!-- Grass -->
+                <rect x="0" y="70" width="100" height="30" fill="#a3e635"/>
+                <!-- Cat Body -->
+                <ellipse cx="50" cy="65" rx="20" ry="15" fill="#fde047"/>
+                <!-- Tail -->
+                <path d="M 70 65 Q 90 60 85 40" stroke="#fde047" stroke-width="6" stroke-linecap="round" fill="none"/>
+                <!-- Head -->
+                <circle cx="40" cy="45" r="18" fill="#fde047"/>
+                <!-- Ears -->
+                <polygon points="25,35 30,15 40,30" fill="#fde047"/>
+                <polygon points="55,35 50,15 40,30" fill="#fde047"/>
+                <!-- Inner Ears -->
+                <polygon points="28,33 30,22 37,30" fill="#fca5a5"/>
+                <polygon points="52,33 50,22 43,30" fill="#fca5a5"/>
+                <!-- Eyes -->
+                <circle cx="33" cy="42" r="3" fill="#000"/>
+                <circle cx="47" cy="42" r="3" fill="#000"/>
+                <!-- Nose/Mouth -->
+                <polygon points="38,48 42,48 40,51" fill="#f87171"/>
+                <path d="M 37 53 Q 40 51 40 51 Q 40 51 43 53" stroke="#000" fill="none"/>
+                <!-- Whiskers -->
+                <line x1="15" y1="42" x2="25" y2="44" stroke="#000" stroke-width="1"/>
+                <line x1="15" y1="47" x2="25" y2="47" stroke="#000" stroke-width="1"/>
+                <line x1="55" y1="44" x2="65" y2="42" stroke="#000" stroke-width="1"/>
+                <line x1="55" y1="47" x2="65" y2="47" stroke="#000" stroke-width="1"/>
+            </svg>
+        `;
+
+        const svgApples = `
+            <svg viewBox="0 0 100 100" width="100%" height="100%">
+                <g transform="translate(15, 30)">
+                    <circle cx="15" cy="20" r="12" fill="#ef4444"/>
+                    <path d="M 15 8 Q 20 0 25 5" stroke="#78350f" stroke-width="2" fill="none"/>
+                </g>
+                <g transform="translate(40, 15)">
+                    <circle cx="15" cy="20" r="12" fill="#ef4444"/>
+                    <path d="M 15 8 Q 20 0 25 5" stroke="#78350f" stroke-width="2" fill="none"/>
+                </g>
+                <g transform="translate(25, 55)">
+                    <circle cx="15" cy="20" r="12" fill="#ef4444"/>
+                    <path d="M 15 8 Q 20 0 25 5" stroke="#78350f" stroke-width="2" fill="none"/>
+                </g>
+                
+                <line x1="60" y1="10" x2="60" y2="90" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="4,4"/>
+                
+                <g transform="translate(65, 25)">
+                    <circle cx="15" cy="20" r="12" fill="#ef4444"/>
+                    <path d="M 15 8 Q 20 0 25 5" stroke="#78350f" stroke-width="2" fill="none"/>
+                </g>
+                <g transform="translate(65, 60)">
+                    <circle cx="15" cy="20" r="12" fill="#ef4444"/>
+                    <path d="M 15 8 Q 20 0 25 5" stroke="#78350f" stroke-width="2" fill="none"/>
+                </g>
+            </svg>
+        `;
+
+        const svgSunflower = `
+            <svg viewBox="0 0 100 100" width="100%" height="100%">
+                <rect width="100" height="100" fill="#e0f2fe"/>
+                <!-- Stem -->
+                <path d="M 50 60 Q 45 80 50 100" stroke="#15803d" stroke-width="6" fill="none"/>
+                <!-- Leaves -->
+                <path d="M 50 80 Q 30 70 20 85 Q 35 90 50 80" fill="#22c55e"/>
+                <path d="M 48 70 Q 70 60 80 75 Q 65 80 48 70" fill="#22c55e"/>
+                <!-- Petals (Rotated ellipses) -->
+                <g fill="#fde047">
+                    <ellipse cx="50" cy="25" rx="8" ry="20" />
+                    <ellipse cx="50" cy="75" rx="8" ry="20" />
+                    <ellipse cx="25" cy="50" rx="20" ry="8" />
+                    <ellipse cx="75" cy="50" rx="20" ry="8" />
+                    
+                    <ellipse cx="32" cy="32" rx="8" ry="20" transform="rotate(45 32 32)" />
+                    <ellipse cx="68" cy="68" rx="8" ry="20" transform="rotate(45 68 68)" />
+                    <ellipse cx="68" cy="32" rx="8" ry="20" transform="rotate(-45 68 32)" />
+                    <ellipse cx="32" cy="68" rx="8" ry="20" transform="rotate(-45 32 68)" />
+                </g>
+                <!-- Center -->
+                <circle cx="50" cy="50" r="15" fill="#78350f"/>
+                <circle cx="50" cy="50" r="12" fill="#451a03" stroke="#92400e" stroke-width="2" stroke-dasharray="2,2"/>
+            </svg>
+        `;
+
+        const svgBus = `
+            <svg viewBox="0 0 100 100" width="100%" height="100%">
+                <!-- Road -->
+                <rect x="0" y="75" width="100" height="25" fill="#94a3b8"/>
+                <line x1="0" y1="87" x2="100" y2="87" stroke="#ffffff" stroke-width="2" stroke-dasharray="10,5"/>
+                <!-- Bus Body -->
+                <rect x="15" y="30" width="70" height="40" rx="5" fill="#eab308"/>
+                <!-- Windows -->
+                <rect x="20" y="35" width="12" height="15" rx="2" fill="#bae6fd"/>
+                <rect x="35" y="35" width="12" height="15" rx="2" fill="#bae6fd"/>
+                <rect x="50" y="35" width="12" height="15" rx="2" fill="#bae6fd"/>
+                <rect x="65" y="35" width="12" height="15" rx="2" fill="#bae6fd"/>
+                <!-- Details -->
+                <rect x="15" y="55" width="70" height="2" fill="#000"/>
+                <rect x="25" y="45" width="5" height="5" fill="#ef4444"/> <!-- Stop sign small -->
+                <!-- Wheels -->
+                <circle cx="30" cy="70" r="8" fill="#1e293b"/>
+                <circle cx="30" cy="70" r="4" fill="#cbd5e1"/>
+                <circle cx="70" cy="70" r="8" fill="#1e293b"/>
+                <circle cx="70" cy="70" r="4" fill="#cbd5e1"/>
+            </svg>
+        `;
+
+        const svgRecycle = `
+            <svg viewBox="0 0 100 100" width="100%" height="100%">
+                <!-- Background -->
+                <rect x="0" y="70" width="100" height="30" fill="#bbf7d0"/>
+                <circle cx="20" cy="50" r="15" fill="#86efac"/>
+                <circle cx="80" cy="45" r="20" fill="#86efac"/>
+                <!-- Bin -->
+                <path d="M 60 75 L 65 40 L 85 40 L 90 75 Z" fill="#3b82f6"/>
+                <!-- Recycle Symbol -->
+                <path d="M 70 55 L 75 50 L 80 55 M 75 50 L 75 60" stroke="#ffffff" stroke-width="2" fill="none"/>
+                <circle cx="75" cy="55" r="6" stroke="#ffffff" stroke-width="2" stroke-dasharray="4,2" fill="none"/>
+                <!-- Kid -->
+                <circle cx="40" cy="30" r="8" fill="#fcd34d"/> <!-- Head -->
+                <line x1="40" y1="38" x2="40" y2="60" stroke="#1e293b" stroke-width="4"/> <!-- Body -->
+                <line x1="40" y1="42" x2="55" y2="40" stroke="#1e293b" stroke-width="3"/> <!-- Arm holding bottle -->
+                <line x1="40" y1="42" x2="30" y2="50" stroke="#1e293b" stroke-width="3"/> <!-- Other arm -->
+                <line x1="40" y1="60" x2="35" y2="75" stroke="#1e293b" stroke-width="4"/> <!-- Leg -->
+                <line x1="40" y1="60" x2="45" y2="75" stroke="#1e293b" stroke-width="4"/> <!-- Leg -->
+                <!-- Bottle -->
+                <rect x="55" y="36" width="4" height="8" fill="#60a5fa" rx="1"/>
+            </svg>
+        `;
+
+        const questionsData = [
+            {
+                id: 1,
+                text: "Con vật trong hình là con gì?",
+                svg: svgCat,
+                obstaclePos: 20, // corresponding to .obs-1 left %
+                options: [
+                    { text: "A. Con chó", isCorrect: false },
+                    { text: "B. Con mèo", isCorrect: true },
+                    { text: "C. Con thỏ", isCorrect: false },
+                    { text: "D. Con gà", isCorrect: false }
+                ]
+            },
+            {
+                id: 2,
+                text: "Có tất cả bao nhiêu quả táo?",
+                svg: svgApples,
+                obstaclePos: 38,
+                options: [
+                    { text: "A. 3 quả", isCorrect: false },
+                    { text: "B. 4 quả", isCorrect: false },
+                    { text: "C. 5 quả", isCorrect: true },
+                    { text: "D. 6 quả", isCorrect: false }
+                ]
+            },
+            {
+                id: 3,
+                text: "Cánh của bông hoa trong hình có màu gì?",
+                svg: svgSunflower,
+                obstaclePos: 56,
+                options: [
+                    { text: "A. Màu đỏ", isCorrect: false },
+                    { text: "B. Màu vàng", isCorrect: true },
+                    { text: "C. Màu tím", isCorrect: false },
+                    { text: "D. Màu xanh", isCorrect: false }
+                ]
+            },
+            {
+                id: 4,
+                text: "Phương tiện nào trong hình dùng để chở nhiều học sinh?",
+                svg: svgBus,
+                obstaclePos: 74,
+                options: [
+                    { text: "A. Xe đạp", isCorrect: false },
+                    { text: "B. Xe máy", isCorrect: false },
+                    { text: "C. Xe buýt", isCorrect: true },
+                    { text: "D. Thuyền", isCorrect: false }
+                ]
+            },
+            {
+                id: 5,
+                text: "Bạn nhỏ trong hình đang thực hiện việc làm nào?",
+                svg: svgRecycle,
+                obstaclePos: 92,
+                options: [
+                    { text: "A. Vứt rác ra sân", isCorrect: false },
+                    { text: "B. Bỏ rác đúng quy định", isCorrect: true },
+                    { text: "C. Bẻ cành cây", isCorrect: false },
+                    { text: "D. Đổ rác xuống sông", isCorrect: false }
+                ]
+            }
+        ];
+
+        // --- 2. AUDIO SYSTEM ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let soundEnabled = true;
+
+        // Load preference
+        if (localStorage.getItem('echConSound') !== null) {
+            soundEnabled = localStorage.getItem('echConSound') === 'true';
+        }
+        updateSoundIcon();
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'correct') {
+                // Happy "Ting" sound
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(600, now);
+                oscillator.frequency.exponentialRampToValueAtTime(1200, now + 0.1);
+                
+                gainNode.gain.setValueAtTime(0, now);
+                gainNode.gain.linearRampToValueAtTime(0.5, now + 0.05);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                
+                oscillator.start(now);
+                oscillator.stop(now + 0.5);
+            } else if (type === 'wrong') {
+                // Gentle low "boop"
+                oscillator.type = 'triangle';
+                oscillator.frequency.setValueAtTime(300, now);
+                oscillator.frequency.exponentialRampToValueAtTime(150, now + 0.2);
+                
+                gainNode.gain.setValueAtTime(0, now);
+                gainNode.gain.linearRampToValueAtTime(0.3, now + 0.05);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                
+                oscillator.start(now);
+                oscillator.stop(now + 0.4);
+            } else if (type === 'win') {
+                // Arpeggio
+                oscillator.type = 'sine';
+                gainNode.gain.setValueAtTime(0.3, now);
+                gainNode.gain.linearRampToValueAtTime(0, now + 1);
+                
+                oscillator.frequency.setValueAtTime(440, now); // A4
+                oscillator.frequency.setValueAtTime(554.37, now + 0.1); // C#5
+                oscillator.frequency.setValueAtTime(659.25, now + 0.2); // E5
+                oscillator.frequency.setValueAtTime(880, now + 0.3); // A5
+                
+                oscillator.start(now);
+                oscillator.stop(now + 1);
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            localStorage.setItem('echConSound', soundEnabled);
+            updateSoundIcon();
+            if (soundEnabled && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function updateSoundIcon() {
+            document.getElementById('icon-sound-on').classList.toggle('hidden', !soundEnabled);
+            document.getElementById('icon-sound-off').classList.toggle('hidden', soundEnabled);
+        }
+        document.getElementById('btn-sound').addEventListener('click', toggleSound);
+
+        // --- 3. GAME STATE & LOGIC ---
+        let currentIndex = 0;
+        let score = 0;
+        let isAnimating = false;
+        let currentOptions = [];
+        let selectedBtn = null;
+        let isReviewMode = false;
+
+        const ui = {
+            qNumber: document.getElementById('question-number'),
+            qText: document.getElementById('question-text'),
+            qImage: document.getElementById('question-image'),
+            optionsGrid: document.getElementById('options-grid'),
+            feedback: document.getElementById('feedback-message'),
+            confirmBtn: document.getElementById('btn-confirm'),
+            score: document.getElementById('score-display'),
+            progressBar: document.getElementById('progress-bar'),
+            frog: document.getElementById('frog'),
+            winScreen: document.getElementById('win-screen'),
+            finalScore: document.getElementById('final-score'),
+            qPanel: document.getElementById('question-panel')
+        };
+
+        // Utility: Shuffle Array (Fisher-Yates)
+        function shuffle(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        function initGame() {
+            currentIndex = 0;
+            score = 0;
+            isReviewMode = false;
+            ui.score.innerText = score;
+            ui.winScreen.classList.add('hidden');
+            ui.qPanel.classList.remove('hidden');
+            // Reset frog position to start
+            ui.frog.style.left = '5%';
+            ui.frog.classList.remove('jumping', 'shaking');
+            updateProgressBar();
+            loadQuestion(currentIndex);
+        }
+
+        function loadQuestion(index) {
+            const q = questionsData[index];
+            ui.qNumber.innerText = `Câu hỏi ${index + 1} / 5`;
+            ui.qText.innerText = q.text;
+            ui.qImage.innerHTML = q.svg;
+            
+            // Move frog to the base of the current obstacle if not start
+            if (index > 0 && !isReviewMode) {
+                 ui.frog.style.left = (questionsData[index-1].obstaclePos + 2) + '%';
+            }
+
+            // Hide feedback and reset confirm button
+            ui.feedback.classList.add('hidden');
+            ui.feedback.className = 'hidden font-bold text-sm md:text-base px-4 py-1 rounded-full transition-all';
+            ui.confirmBtn.classList.add('hidden');
+            ui.confirmBtn.disabled = true;
+            ui.confirmBtn.className = 'bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-8 rounded-xl text-lg transition-all transform hover:-translate-y-1 mt-4 shadow-md w-full md:w-auto mx-auto';
+            selectedBtn = null;
+
+            // Prepare options
+            ui.optionsGrid.innerHTML = '';
+            // Clone and shuffle options so we don't mutate original data
+            currentOptions = shuffle([...q.options]);
+
+            currentOptions.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn bg-white text-slate-700 font-bold py-3 px-4 rounded-xl text-left w-full text-base md:text-lg relative overflow-hidden';
+                btn.innerHTML = `<span class="relative z-10 pointer-events-none">${opt.text}</span>`;
+                
+                // Add letter prefixes A, B, C, D dynamically based on display order to keep UI clean
+                const prefix = String.fromCharCode(65 + i) + '. ';
+                // Remove existing prefix if any to ensure clean dynamic prefix
+                let cleanText = opt.text.replace(/^[A-D]\.\s*/, '');
+                btn.innerHTML = `<span class="relative z-10 pointer-events-none">${prefix}${cleanText}</span>`;
+
+                if (isReviewMode) {
+                    btn.disabled = true;
+                    if (opt.isCorrect) btn.classList.add('correct');
+                } else {
+                    btn.onclick = () => selectOption(btn, opt);
+                }
+                ui.optionsGrid.appendChild(btn);
+            });
+
+            if (isReviewMode) {
+                // Add a Next button in review mode
+                ui.confirmBtn.classList.remove('hidden');
+                ui.confirmBtn.disabled = false;
+                ui.confirmBtn.innerText = index < questionsData.length - 1 ? 'Câu tiếp theo' : 'Đóng xem lại';
+                ui.confirmBtn.onclick = () => {
+                    if (index < questionsData.length - 1) loadQuestion(index + 1);
+                    else showWinScreen();
+                };
+            }
+        }
+
+        function selectOption(btnElement, optionData) {
+            if (isAnimating || isReviewMode) return;
+
+            // Remove selected class from all
+            Array.from(ui.optionsGrid.children).forEach(b => b.classList.remove('selected'));
+            
+            // Select current
+            btnElement.classList.add('selected');
+            selectedBtn = { element: btnElement, data: optionData };
+
+            // Show and enable confirm button
+            ui.confirmBtn.classList.remove('hidden');
+            ui.confirmBtn.disabled = false;
+            ui.confirmBtn.innerText = 'Xác nhận đáp án';
+            ui.confirmBtn.onclick = checkAnswer;
+        }
+
+        function checkAnswer() {
+            if (!selectedBtn || isAnimating) return;
+            isAnimating = true;
+            ui.confirmBtn.disabled = true;
+
+            const isCorrect = selectedBtn.data.isCorrect;
+            
+            if (isCorrect) {
+                handleCorrectAnswer();
+            } else {
+                handleWrongAnswer();
+            }
+        }
+
+        function handleCorrectAnswer() {
+            playSound('correct');
+            selectedBtn.element.classList.replace('selected', 'correct');
+            
+            // UI Feedback
+            ui.feedback.innerText = "Chính xác! Ếch con đã qua chướng ngại vật.";
+            ui.feedback.classList.remove('hidden', 'bg-red-100', 'text-red-700');
+            ui.feedback.classList.add('bg-green-100', 'text-green-800');
+            
+            // Score update
+            score += 20;
+            ui.score.innerText = score;
+            createStar(ui.score.getBoundingClientRect());
+
+            // Frog Animation
+            ui.frog.classList.add('jumping');
+            
+            // Calculate next position (jump over obstacle)
+            const currentQ = questionsData[currentIndex];
+            // Move slightly past the obstacle
+            const nextLeft = currentQ.obstaclePos + 8; 
+            ui.frog.style.left = nextLeft + '%';
+
+            setTimeout(() => {
+                ui.frog.classList.remove('jumping');
+                currentIndex++;
+                updateProgressBar();
+
+                if (currentIndex < questionsData.length) {
+                    loadQuestion(currentIndex);
+                    isAnimating = false;
+                } else {
+                    // Reached the end (Lotus pond)
+                    ui.frog.classList.add('jumping');
+                    ui.frog.style.left = '85%'; // Pos on lotus
+                    setTimeout(() => {
+                        ui.frog.classList.remove('jumping');
+                        playSound('win');
+                        showWinScreen();
+                        isAnimating = false;
+                    }, 800);
+                }
+            }, 800); // Matches CSS animation duration
+        }
+
+        function handleWrongAnswer() {
+            playSound('wrong');
+            selectedBtn.element.classList.replace('selected', 'wrong');
+            
+            // UI Feedback
+            ui.feedback.innerText = "Chưa chính xác. Em hãy quan sát hình và thử lại nhé!";
+            ui.feedback.classList.remove('hidden', 'bg-green-100', 'text-green-800');
+            ui.feedback.classList.add('bg-red-100', 'text-red-700');
+
+            // Frog Animation
+            ui.frog.classList.add('shaking');
+
+            setTimeout(() => {
+                ui.frog.classList.remove('shaking');
+                // Reset button so they can try again
+                selectedBtn.element.classList.remove('wrong');
+                selectedBtn = null;
+                ui.confirmBtn.disabled = true;
+                isAnimating = false;
+            }, 500); // Allow retry after short delay
+        }
+
+        function updateProgressBar() {
+            const percentage = (currentIndex / questionsData.length) * 100;
+            ui.progressBar.style.width = `${percentage}%`;
+        }
+
+        function createStar(rect) {
+            const star = document.createElement('div');
+            star.innerHTML = '⭐';
+            star.style.position = 'fixed';
+            star.style.left = (rect.left + rect.width / 2) + 'px';
+            star.style.top = rect.top + 'px';
+            star.style.fontSize = '24px';
+            star.style.pointerEvents = 'none';
+            star.style.zIndex = 100;
+            star.style.transition = 'all 1s ease-out';
+            document.body.appendChild(star);
+
+            requestAnimationFrame(() => {
+                star.style.transform = 'translateY(-50px) scale(1.5)';
+                star.style.opacity = '0';
+            });
+
+            setTimeout(() => star.remove(), 1000);
+        }
+
+        function showWinScreen() {
+            ui.qPanel.classList.add('hidden');
+            ui.winScreen.classList.remove('hidden');
+            ui.winScreen.classList.add('flex');
+            ui.finalScore.innerText = score;
+            createFireworks();
+        }
+
+        function createFireworks() {
+            const container = document.getElementById('fireworks-container');
+            container.innerHTML = '';
+            const colors = ['#f87171', '#fbbf24', '#34d399', '#60a5fa', '#a78bfa'];
+            
+            for (let i = 0; i < 30; i++) {
+                const fw = document.createElement('div');
+                fw.className = 'firework';
+                fw.style.left = Math.random() * 100 + '%';
+                fw.style.top = Math.random() * 100 + '%';
+                fw.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                fw.style.animationDelay = Math.random() * 0.5 + 's';
+                container.appendChild(fw);
+            }
+        }
+
+        // Event Listeners for UI buttons
+        document.getElementById('btn-restart-top').addEventListener('click', initGame);
+        document.getElementById('btn-restart').addEventListener('click', initGame);
+        document.getElementById('btn-review').addEventListener('click', () => {
+            ui.winScreen.classList.add('hidden');
+            ui.qPanel.classList.remove('hidden');
+            isReviewMode = true;
+            // Reset frog visually for review mode
+            ui.frog.style.left = '85%'; 
+            loadQuestion(0);
+        });
+
+        // Initialize game on load
+        window.onload = () => {
+            initGame();
+        };
+
+    </script>
+</body>
+</html>
